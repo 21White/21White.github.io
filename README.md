@@ -10,16 +10,41 @@
 
 修改原 Issue 会同步修改动态。关闭 Issue 会从主页撤下，重新打开会恢复。Issue 和上传的照片本身是公开的。
 
+### 中英双语动态
+
+同一条 Issue 的正文可按下面的格式写两个语言分区，页面会只显示当前语言。
+二级标题 `## 中文` / `## English` 用于分区，三级标题是该语言的动态标题。
+照片放在任意分区里都会提取成两种语言共用的相册，只需上传一次。
+
+```markdown
+## 中文
+
+### 东京·京都·大阪
+
+这世界大得让我很难不旅游。
+
+## English
+
+### Tokyo, Kyoto & Osaka
+
+The world is too big for me to stay put.
+```
+
+已有动态的英文翻译保存在 `_data/moments_translations.json`，按 Issue 编号对应。
+只有原始标题、正文都与记录一致时才使用翻译，避免修改 Issue 后继续展示过期译文。
+直接在 Issue 中补齐的语言分区优先于这份翻译。未提供翻译时保留原文。
+
 ## 双语结构
 
 英文版在 `/`，中文版在 `/zh/`，导航栏右侧的「中文 / EN」按钮互相跳转。
 
-| 内容 | 英文 | 中文 |
-| --- | --- | --- |
-| 首页 | `_pages/about.md` | `_pages/zh/about.md` |
-| 简历页 | `_pages/cv.md` | `_pages/zh/cv.md` |
-| 简历数据 | `_data/cv.yml` | `_data/cv_zh.yml` |
-| 博客 | `_pages/blog.md`（两种语言共用） | 同左 |
+| 内容     | 英文                           | 中文                           |
+| -------- | ------------------------------ | ------------------------------ |
+| 首页     | `_pages/about.md`              | `_pages/zh/about.md`           |
+| 简历页   | `_pages/cv.md`                 | `_pages/zh/cv.md`              |
+| 简历数据 | `_data/cv.yml`                 | `_data/cv_zh.yml`              |
+| 博客列表 | `_pages/blog.md`               | `_pages/zh/blog.md`            |
+| 博文     | `_posts/` 中 `lang: en` 的文章 | `_posts/` 中 `lang: zh` 的文章 |
 
 每个页面靠 front matter 里的三个字段参与双语逻辑：
 
@@ -27,35 +52,47 @@
 - `lang_alt`：对应语言版本的 URL，语言切换按钮据此生成；不写就不显示按钮
 - `title_zh`：仅 `lang: all` 的页面需要，让中文导航栏不至于混英文标签
 
+双语博文写成两份文件，分别设置 `lang` 和 `locale` 为 `en` / `zh`，用 `lang_alt`
+指向对应译文，并使用相同的 `translation_key`。中文版显式设置
+`permalink: /zh/blog/年份/文章名/`，英文版沿用 `/blog/年份/文章名/`。
+博客列表按 `locale` 分页，首页「最新文章」按 `lang` 筛选。
+年份、标签和分类归档也提供 `/blog/` 与 `/zh/blog/` 两套入口。
+
 中文简历 `_data/cv_zh.yml` 里的小节 key 仍用英文（`Education`、`Skills` 等），
 渲染时会自动转换成中文标题，这样中英文两份数据共用同一套渲染模板。
 `end_date` 写 `至今` 会原样显示，写 `present` 则显示 `PRESENT`。
 
 ### 覆盖了哪些主题文件
 
-al-folio v1.x 的模板打包在 gem 里，本地同名文件会覆盖它。为实现双语，仓库内覆盖了 4 个：
+al-folio v1.x 的模板打包在 gem 里，本地同名文件会覆盖它。核心双语覆盖包括：
 
-| 文件 | 改动 |
-| --- | --- |
-| `_includes/header.liquid` | 按语言过滤导航项、语言切换按钮、中文页用 `name_zh` 作品牌名 |
-| `_layouts/about.liquid` | 中文页标题用 `name_zh`，「最新文章」等栏目名本地化 |
-| `_includes/footer.liquid` | 中文页版权署名用 `name_zh` |
-| `_includes/cv/render.liquid` | 支持 `cv_data` 指定数据源、小节标题中文化（并移除了用不到的 JSONResume 分支） |
+| 文件                                                                      | 改动                                                                          |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `_includes/header.liquid`                                                 | 按语言过滤导航项、语言切换按钮、中文页用 `name_zh` 作品牌名                   |
+| `_layouts/about.liquid`                                                   | 中文页标题用 `name_zh`，「最新文章」等栏目名本地化                            |
+| `_includes/footer.liquid`                                                 | 中文页版权署名用 `name_zh`                                                    |
+| `_includes/cv/render.liquid`                                              | 支持 `cv_data` 指定数据源、小节标题中文化（并移除了用不到的 JSONResume 分支） |
+| `_layouts/default.liquid`                                                 | HTML 语言标记跟随当前页面                                                     |
+| `_layouts/blog.liquid`、`_layouts/post.liquid`、`_layouts/archive.liquid` | 中英博客列表、文章信息和归档                                                  |
+| `_includes/latest_posts.liquid`、`_includes/related_posts.liquid`         | 文章推荐只展示当前语言                                                        |
+| `_layouts/moments.liquid`、`bin/sync_moments.py`                          | 动态按页面语言选择标题、正文，共用照片                                        |
 
-**升级 al-folio 时要留意这 4 个文件**，上游若改了它们，需要手工合并。删掉本地文件即可回退到主题默认行为。
+`_plugins/localized_archives.rb` 在主题生成归档后创建对应的中文归档。
+
+**升级 al-folio 时要留意这些覆盖文件**，上游若改了它们，需要手工合并。
 
 已知取舍：浏览器标签页标题（`<title>`）在中文页仍显示 `Ziyang Chen`，
 因为它由 gem 内 247 行的 `metadata.liquid` 生成，为一行署名覆盖整个文件不划算。
 
 ## 常改的地方
 
-| 位置 | 改什么 |
-| --- | --- |
-| `_config.yml` | `first_name` / `last_name` / `name_zh`、`url`、`description` |
-| `_pages/about.md`、`_pages/zh/about.md` | `subtitle`、头像旁的 `profile.more_info`、正文自我介绍 |
-| `_data/socials.yml` | `email`、`github_username`；**不用的项必须整行注释，留空值会导致构建失败** |
-| `_data/cv.yml`、`_data/cv_zh.yml` | 教育、实习、项目、奖项、技能 |
-| `assets/img/prof_pic.jpg` | 换成本人照片（正方形，800×800 以内即可） |
+| 位置                                    | 改什么                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| `_config.yml`                           | `first_name` / `last_name` / `name_zh`、`url`、`description`               |
+| `_pages/about.md`、`_pages/zh/about.md` | `subtitle`、头像旁的 `profile.more_info`、正文自我介绍                     |
+| `_data/socials.yml`                     | `email`、`github_username`；**不用的项必须整行注释，留空值会导致构建失败** |
+| `_data/cv.yml`、`_data/cv_zh.yml`       | 教育、实习、项目、奖项、技能                                               |
+| `assets/img/prof_pic.jpg`               | 换成本人照片（正方形，800×800 以内即可）                                   |
 
 `baseurl` 必须留空，仓库名为 `用户名.github.io` 的用户站点不需要子路径。
 
@@ -81,6 +118,7 @@ al-folio v1.x 的模板打包在 gem 里，本地同名文件会覆盖它。为�
 
   时间轴左侧那列只有约 104px 宽，`location` 太长会溢出。该字段原样输出不转义，
   可以直接用 `<br>` 手动折行（见高中条目）。
+
 - 实习内容按方向描述，不写内部模型名、性能对比数字和同事姓名。
 
 ## 本地预览

@@ -280,6 +280,12 @@ plugins:
 # Sitemap settings
 defaults:
   - scope:
+      path: ""
+      type: posts
+    values:
+      lang: en
+      locale: en
+  - scope:
       path: "assets"
     values:
       sitemap: false

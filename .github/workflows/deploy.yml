@@ -7,6 +7,8 @@ on:
       - main
     paths:
       - "assets/**"
+      - "_data/**"
+      - "_plugins/**"
       - "**.bib"
       - "**.html"
       - "**.js"
@@ -35,6 +37,8 @@ on:
       - main
     paths:
       - "assets/**"
+      - "_data/**"
+      - "_plugins/**"
       - "**.bib"
       - "**.html"
       - "**.js"
@@ -109,7 +113,7 @@ jobs:
         shell: bash
         run: |
           gh api --paginate --slurp --method GET \
-            -H 'Accept: application/vnd.github.html+json' \
+            -H 'Accept: application/vnd.github.full+json' \
             "repos/$GITHUB_REPOSITORY/issues" \
             -f state=open -f creator="$GITHUB_REPOSITORY_OWNER" -f per_page=100 \
             | python bin/sync_moments.py

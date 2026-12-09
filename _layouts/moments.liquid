@@ -21,18 +21,25 @@ layout: default
   </header>
 
   {% for moment in site.data.moments %}
+    {% assign moment_title = moment.title %}
+    {% assign moment_body = moment.body %}
+    {% assign translation = moment.translations[page.lang] %}
+    {% if translation %}
+      {% assign moment_title = translation.title %}
+      {% assign moment_body = translation.body %}
+    {% endif %}
     <article class="moment" id="moment-{{ moment.number }}">
       <header class="moment__header">
         <a class="moment__date" href="#moment-{{ moment.number }}">
           <time datetime="{{ moment.created_at | escape }}">{{ moment.date | escape }}</time>
         </a>
-        {% if moment.title != empty %}
-          <h2>{{ moment.title | escape }}</h2>
+        {% if moment_title != empty %}
+          <h2>{{ moment_title | escape }}</h2>
         {% endif %}
       </header>
-      {% if moment.body != empty %}
+      {% if moment_body != empty %}
         <div class="moment__body">
-          {{ moment.body }}
+          {{ moment_body }}
         </div>
       {% endif %}
       {% if moment.photos.size > 0 %}
