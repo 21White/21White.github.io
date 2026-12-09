@@ -19,6 +19,15 @@ OUTPUT = Path(__file__).resolve().parents[1] / "_data" / "moments.json"
 TRANSLATIONS = OUTPUT.with_name("moments_translations.json")
 
 
+def heading_in(node, level):
+    """GitHub may wrap a heading and its permalink in a markdown-heading div."""
+    if node.name == level:
+        return node
+    if node.name == "div" and "markdown-heading" in node.get("class", []):
+        return node.find(level, recursive=False)
+    return None
+
+
 def split_languages(body, title):
     """Read optional '## 中文' / '## English' sections from sanitized HTML."""
     names = {
@@ -29,8 +38,9 @@ def split_languages(body, title):
     shared = []
     language = None
     for node in body.contents:
-        if node.name == "h2" and node.get_text(strip=True).lower() in names:
-            language = names[node.get_text(strip=True).lower()]
+        heading = heading_in(node, "h2")
+        if heading and heading.get_text(strip=True).lower() in names:
+            language = names[heading.get_text(strip=True).lower()]
             sections.setdefault(language, [])
         elif language:
             sections[language].append(str(node))
@@ -40,10 +50,11 @@ def split_languages(body, title):
     translations = {}
     for language, nodes in sections.items():
         content = BeautifulSoup("".join(shared + nodes), "html.parser")
-        heading = content.find("h3", recursive=False)
+        title_node = next((node for node in content.contents if heading_in(node, "h3")), None)
+        heading = heading_in(title_node, "h3") if title_node else None
         translated_title = heading.get_text(strip=True) if heading else title
-        if heading:
-            heading.decompose()
+        if title_node:
+            title_node.decompose()
         translations[language] = {"title": translated_title, "body": str(content).strip()}
     return translations
 
