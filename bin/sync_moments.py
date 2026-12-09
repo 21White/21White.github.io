@@ -107,7 +107,8 @@ def collect_moments(pages, owner, saved_translations=None):
             if not translations:
                 translations["zh"] = {"title": title, "body": str(body).strip()}
             saved = (saved_translations or {}).get(str(issue["number"]), {})
-            if saved.get("source_title") == title and saved.get("source_text") == body.get_text(strip=True):
+            same_title = " ".join(saved.get("source_title", "").split()) == " ".join(title.split())
+            if same_title and saved.get("source_text") == body.get_text(strip=True):
                 # Never apply an old translation after the Issue's text changes.
                 for language in ("en", "zh"):
                     if language in saved:
